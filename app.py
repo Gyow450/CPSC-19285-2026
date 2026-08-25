@@ -11,6 +11,7 @@ from docx.shared import Pt
 from flask import Flask, render_template, request, jsonify, session, redirect, url_for, send_file
 
 from src.data import CPSC_Data, PipCalculate
+from build_docx import _docx_edit
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY", "dev-secret-key-change-in-production")
@@ -275,14 +276,15 @@ def calculate():
 
         data_obj = CPSC_Data(**params)
         calc = PipCalculate(data_obj)
-        matrix, matrix_latex, score, a_vec, _  = calc.calculate()
+        matrix, matrix_latex, score, r_text,  a_vec, _  = calc.calculate()
         a_text = f"结果向量A = [ {', '.join(f'{x:.4f}' for x in a_vec)} ]"
         return jsonify({
             "success": True,
             "score": round(float(score), 2),
             "matrix": matrix.tolist(),  # 5×4 嵌套数组
             "a_text": a_text,  # 1×4 数组
-            "matrix_latex": matrix_latex  # LaTeX 格式的矩阵
+            "matrix_latex": matrix_latex,  # LaTeX 格式的矩阵
+            "r_text": r_text,    # 评价文本
         })
 
     except ValueError as e:
@@ -353,10 +355,11 @@ def download_docx():
 
         data_obj = CPSC_Data(**params)
         calc = PipCalculate(data_obj)
-        matrix, _, score, a_vec, _ = calc.calculate()
+        matrix, _, score, r_text, a_vec, _ = calc.calculate()
         a_text = f"结果向量A = [ {', '.join(f'{x:.4f}' for x in a_vec)} ]"
 
-        doc = _build_docx(params, float(score), matrix.tolist(), a_text)
+        # doc = _build_docx(params, float(score), matrix.tolist(), a_text)
+        doc = _docx_edit( calc )
         buffer = BytesIO()
         doc.save(buffer)
         buffer.seek(0)

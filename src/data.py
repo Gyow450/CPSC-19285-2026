@@ -177,7 +177,7 @@ class PipCalculate:
 
     def _calc_drainage(self) -> V_membership:
         """排流隶属向量"""
-        return V_membership() if self.p.drainage == "有效" else V_membership(reverse=True)
+        return V_membership() if self.p.drainage in ["有效", "无需排流"] else V_membership(reverse=True)
     
     def _result(
         self,
@@ -186,10 +186,10 @@ class PipCalculate:
         v_soil: V_membership,
         v_stray: V_membership,
         v_dra: V_membership,
-    ) -> tuple[NDArray[np.float64], str, float, NDArray[np.float64],CPSC_Data]:
-        """返回隶属矩阵及其LaTeX公式，最终得分，结果向量，原输入参数对象"""
+    ) -> tuple[NDArray[np.float64], str, float, str, NDArray[np.float64],CPSC_Data]:
+        """返回隶属矩阵及其LaTeX公式，最终得分，评价文本，结果向量，原输入参数对象"""
         R_matrix = np.array([v_coat, v_cp, v_soil, v_stray, v_dra])
-        R_matrix = np.where(np.abs(R_matrix) < 1e-5, 0.0, R_matrix)
+        R_matrix = R_matrix.round(4)
         v_a = WEIGHTS @ R_matrix
 
         s_h = np.sum(v_a * SCORE_HIGH) / np.sum(v_a)
@@ -197,10 +197,18 @@ class PipCalculate:
         s_l = np.sum(v_a * SCORE_LOW) / np.sum(v_a)
         s_ = (s_h + s_m + s_l) / 3.0
 
-        return R_matrix, matrix_to_latex(R_matrix), s_, v_a, self.p
+        if s_ >= 90:
+            r_text = "腐蚀防护系统质量等级评价为“1”级，系统功能完好，满足设计要求，在6年的检验周期内能有效使用"
+        elif s_ >= 80:
+            r_text = "腐蚀防护系统质量等级评价为“2”级，系统基本完好但存在一些不影响防护效果的缺陷，能基本满足设计要求，3年~6年的检验周期内能使用"
+        elif s_ >= 70:
+            r_text = "腐蚀防护系统质量等级评价为“3”级，系统整体状况较差，存在缺陷，不能完全满足设计要求，在使用单位采取适当措施后，可在1年~3年检验周期内在限定的条件下使用"
+        else:
+            r_text = "腐蚀防护系统质量等级评价为“4”级，系统缺陷严重，不能满足设计要求，不能有效防止金属管体腐蚀，使用单位应采取重大维修"
+        return R_matrix, matrix_to_latex(R_matrix), s_.round(2), r_text,  v_a.round(4), self.p
 
-    def calculate(self) -> tuple[NDArray[np.float64], str, float, NDArray[np.float64], CPSC_Data]:
-        """返回隶属矩阵及其LaTeX公式、最终得分，结果向量，原输入参数对象"""
+    def calculate(self) -> tuple[NDArray[np.float64], str, float, str, NDArray[np.float64],CPSC_Data]:
+        """返回隶属矩阵及其LaTeX公式、最终得分，评价文本，结果向量，原输入参数对象"""
         config = _load_config()
 
         v_coat = self._calc_coating(config)
@@ -250,6 +258,16 @@ class CPSC_Data(BaseModel):
         if errors:
             raise ValueError('；'.join(errors))
         return self
+
+    @classmethod
+    def group_dict( cls ) -> dict[str, list[str]]:
+        """返回按组分类的字段字典"""
+        group_dict: dict[str, list[str]] = {}
+        for field in cls.model_fields.values():
+            if field.json_schema_extra is not None and field.alias is not None:
+                group = field.json_schema_extra.get("group", "默认分组")
+                group_dict.setdefault(str(group), []).append(field.alias)
+        return group_dict
 
 
 
