@@ -190,6 +190,7 @@ class PipCalculate:
         """返回隶属矩阵及其LaTeX公式，最终得分，评价文本，结果向量，原输入参数对象"""
         R_matrix = np.array([v_coat, v_cp, v_soil, v_stray, v_dra])
         R_matrix = R_matrix.round(4)
+        R_matrix[np.abs( R_matrix ) < 1e-5] = 0.0
         v_a = WEIGHTS @ R_matrix
 
         s_h = np.sum(v_a * SCORE_HIGH) / np.sum(v_a)
