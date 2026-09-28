@@ -616,7 +616,7 @@
             document.getElementById("inputData").textContent = formatDataText(formData);
             document.getElementById("resultText").textContent = buildResultText(data.a_text, data.score, data.r_text);
             renderMatrix(data.matrix);
-            document.getElementById('copyLatexBtn').onclick = () => copyLatex(data.matrix_latex);
+            {# document.getElementById('copyLatexBtn').onclick = () => copyLatex(data.matrix_latex); #}
             resultBox.classList.add("show");
             resultBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
         } catch (err) {
