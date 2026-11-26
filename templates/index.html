@@ -22,6 +22,42 @@
         font-weight: 600;
         padding: 0 8px;
         color: #262626;
+        width: 100%;
+        box-sizing: border-box;
+    }
+
+    .evaluate-page fieldset.collapsed > :not(legend) {
+        display: none;
+    }
+
+    .evaluate-page .fieldset-toggle {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        width: 100%;
+        padding: 0;
+        border: none;
+        background: none;
+        font: inherit;
+        font-weight: 600;
+        color: #262626;
+        cursor: pointer;
+        text-align: left;
+    }
+
+    .evaluate-page .fieldset-toggle:hover {
+        color: #1890ff;
+    }
+
+    .evaluate-page .toggle-icon {
+        display: inline-block;
+        font-size: 0.75rem;
+        color: #8c8c8c;
+        transition: transform 0.2s;
+    }
+
+    .evaluate-page fieldset.collapsed .toggle-icon {
+        transform: rotate(-90deg);
     }
 
     .evaluate-page .form-row {
@@ -235,8 +271,67 @@
     <div class="page-header">
         <h1>基于GB/T 19285-2026 的埋地钢质管道腐蚀防护系统质量等级评价</h1>
     </div>
+    
+    <form id="matrixForm">
+        <!-- 判断矩阵 -->
+        <fieldset class="collapsed">
+            <legend>判断矩阵</legend>
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="u1/u2">外防腐层状况/阴极保护有效性</label>
+                    <input type="number" id="u1/u2" name="u1/u2" min="0.1" max="10" step="0.1" placeholder="请输入0.1-10的数值"  value="2" required>
+                </div>
+                <div class="form-group">
+                    <label for="u1/u3">外防腐层状况/土壤腐蚀性</label>
+                    <input type="number" id="u1/u3" name="u1/u3" min="0.1" max="10" step="0.1" placeholder="请输入0.1-10的数值"  value="3" required>
+                </div>
+                <div class="form-group">
+                    <label for="u1/u4">外防腐层状况/杂散电流干扰</label>
+                    <input type="number" id="u1/u4" name="u1/u4" min="0.1" max="10" step="0.1" placeholder="请输入0.1-10的数值"  value="5" required>
+                </div>
+                <div class="form-group">
+                    <label for="u1/u5">外防腐层状况/排流效果</label>
+                    <input type="number" id="u1/u5" name="u1/u5" min="0.1" max="10" step="0.1" placeholder="请输入0.1-10的数值"  value="3" required>
+                </div>
 
+                <div class="form-group">
+                    <label for="u2/u3">阴极保护有效性/土壤腐蚀性</label>
+                    <input type="number" id="u2/u3" name="u2/u3" min="0.1" max="10" step="0.1" placeholder="请输入0.1-10的数值"  value="4" required>
+                </div>
+                <div class="form-group">
+                    <label for="u2/u4">阴极保护有效性/杂散电流干扰</label>
+                    <input type="number" id="u2/u4" name="u2/u4" min="0.1" max="10" step="0.1" placeholder="请输入0.1-10的数值"  value="3" required>
+                </div>
+                <div class="form-group">
+                    <label for="u2/u5">阴极保护有效性/排流效果</label>
+                    <input type="number" id="u2/u5" name="u2/u5" min="0.1" max="10" step="0.1" placeholder="请输入0.1-10的数值"  value="2" required>
+                </div>
+   
+                <div class="form-group">
+                    <label for="u3/u4">土壤腐蚀性/杂散电流干扰</label>
+                    <input type="number" id="u3/u4" name="u3/u4" min="0.1" max="10" step="0.1" placeholder="请输入0.1-10的数值"  value="2" required>
+                </div>
+                <div class="form-group">
+                    <label for="u3/u5">土壤腐蚀性/排流效果</label>
+                    <input type="number" id="u3/u5" name="u3/u5" min="0.1" max="10" step="0.1" placeholder="请输入0.1-10的数值"  value="0.5" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="u4/u5">杂散电流干扰/排流效果</label>
+                    <input type="number" id="u4/u5" name="u4/u5" min="0.1" max="10" step="0.1" placeholder="请输入0.1-10的数值"  value="0.333333" required>
+                </div>
+                
+            </div>
+            <div class="form-row">
+                <div class="actions">
+                    <button type="submit">验证</button>
+                </div>
+            </div>
+        </fieldset>
+    </form>
+    
     <form id="evaluateForm">
+            
         <!-- 管道基本信息 -->
         <fieldset>
             <legend>管道基本信息</legend>
@@ -459,8 +554,48 @@
     ];
 
     const form = document.getElementById("evaluateForm");
+    const b_matrix = document.getElementById("matrixForm");
     const errorBox = document.getElementById("errorBox");
     const resultBox = document.getElementById("resultBox");
+
+    // ===== 区块折叠配置 =====
+    // enabled: 折叠功能总开关；设为 false 则页面完全不启用折叠
+    // selector: 参与折叠的 fieldset 范围，默认为表单内全部区块
+    //   仅让部分区块可折叠：给这些 fieldset 加 class="collapsible"，
+    //   并将 selector 改为 "#matrixForm fieldset.collapsible"
+    //   排除个别区块：给该 fieldset 加 class="no-collapse"，
+    //   并将 selector 改为 "#matrixForm fieldset:not(.no-collapse)"
+    // 初始折叠：默认所有区块展开；想让某个区块初始收起，
+    //   在模板里给该 fieldset 加 class="collapsed"，如 <fieldset class="collapsed">
+    const fieldsetCollapseConfig = {
+        enabled: true,
+        selector: "#matrixForm fieldset"
+    };
+
+    // 点击 fieldset 标题可收起/展开该区块内所有 form-row
+    if (fieldsetCollapseConfig.enabled) {
+        document.querySelectorAll(fieldsetCollapseConfig.selector + " > legend").forEach((legend) => {
+            const fieldset = legend.closest("fieldset");
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "fieldset-toggle";
+            btn.setAttribute("aria-expanded", String(!fieldset.classList.contains("collapsed")));
+
+            const icon = document.createElement("span");
+            icon.className = "toggle-icon";
+            icon.textContent = "▼";
+            btn.appendChild(icon);
+            btn.appendChild(document.createTextNode(legend.textContent.trim()));
+
+            legend.textContent = "";
+            legend.appendChild(btn);
+
+            btn.addEventListener("click", () => {
+                fieldset.classList.toggle("collapsed");
+                btn.setAttribute("aria-expanded", String(!fieldset.classList.contains("collapsed")));
+            });
+        });
+    }
 
     function validateForm(formData) {
         const errors = [];
@@ -589,6 +724,34 @@
         });
     }
 
+    b_matrix.addEventListener("submit", async function (event) {
+        event.preventDefault();
+      
+        if (errors.length > 0) {
+            alert("输入校验未通过：\n" + errors.join("\n"));
+            return;
+        }
+
+        try {
+            const response = await fetch("/calculate_matrix", {
+                method: "POST",
+                body: formData
+            });
+            const data = await response.json();
+
+            if (!response.ok || !data.success) {
+                throw new Error(data.error || "服务器计算失败");
+            }
+
+            renderMatrix(data.matrix);
+            {# document.getElementById('copyLatexBtn').onclick = () => copyLatex(data.matrix_latex); #}
+            resultBox.classList.add("show");
+            resultBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        } catch (err) {
+            alert("计算错误：\n" + err.message);
+        }
+    });
+    
     form.addEventListener("submit", async function (event) {
         event.preventDefault();
         errorBox.classList.remove("show");

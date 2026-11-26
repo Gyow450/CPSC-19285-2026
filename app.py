@@ -10,7 +10,7 @@ from docx.document import Document as DocumentObject
 from docx.shared import Pt
 from flask import Flask, render_template, request, jsonify, session, redirect, url_for, send_file
 
-from src.data import CPSC_Data, PipCalculate
+from src.data import CPSC_Data, PipCalculate,B_matrix
 from build_docx import _docx_edit
 
 app = Flask(__name__)
@@ -273,7 +273,14 @@ def calculate():
             params["cp_value"] = params["cp_value"] / 100.0
         if params["dc_stray"]:
             params["dc_stray"] = params["dc_stray"] / 100.0
-
+        ary = [
+            [1,_get_float(request.form,"u1/u2"),_get_float(request.form,"u1/u3"),_get_float(request.form,"u1/u4"),_get_float(request.form,"u1/u5")],
+            [0,1,_get_float(request.form,"u2/u3"),_get_float(request.form,"u2/u4"),_get_float(request.form,"u2/u5")],
+            [0,0,1,_get_float(request.form,"u3/u4"),_get_float(request.form,"u3/u5")],
+            [0,0,0,1,_get_float(request.form,"u4/u5")],
+            [0,0,0,0,1]
+        ]
+        b_matrix = B_matrix(ary)
         data_obj = CPSC_Data(**params)
         calc = PipCalculate(data_obj)
         matrix, matrix_latex, score, r_text,  a_vec, _  = calc.calculate()

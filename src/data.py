@@ -9,16 +9,10 @@ from scipy.interpolate import CubicSpline
 from pydantic import BaseModel, Field,model_validator, ConfigDict
 
 from utils import resource_path
-
-def matrix_to_latex(arr: NDArray[np.float64], env: str = 'bmatrix') -> str:
-    """numpy 二维数组 → LaTeX 矩阵公式"""
-    lines = [' & '.join(f"{x:.3f}" for x in row) for row in arr]
-    body = ' \\\\\n'.join(lines)
-    return f"\\begin{{{env}}}\n{body}\n\\end{{{env}}}"
-
+# from bmatrix import B_matrix
 class B_matrix(np.ndarray):
     """相关矩阵类"""
-    def __new__(cls, data:None|NDArray[np.float64] = None)->"B_matrix":
+    def __new__(cls, data:None|NDArray[np.float64]|list[list[float]] = None)->"B_matrix":
         obj = np.ones((5,5),dtype=np.float64).view(cls)
 
         if data is not None:
@@ -34,6 +28,26 @@ class B_matrix(np.ndarray):
                     np.ndarray.__setitem__(obj, (i, j), v)
                     np.ndarray.__setitem__(obj, (j, i), 1.0 / v)
         return obj
+
+    def provent(self):
+
+        eigenvalues:NDArray[np.float64]= np.linalg.eig(self).eigenvalues
+        eigenvectors:NDArray[np.float64]= np.linalg.eig(self).eigenvectors
+        # 最大特征值（理论上应为实数，取 real 去掉浮点虚部噪声）
+        idx = np.argmax(eigenvalues.real)
+        lambda_max = eigenvalues[idx].real
+        CI = (lambda_max - 5) / (5 - 1)
+        CR = CI / 1.12  # 随机一致性指标 RI=1.12（n=5）
+        if CR < 0.1:
+            return eigenvectors,lambda_max,CI,CR
+        else:
+            raise ValueError(f"一致性检验不通过，CR={CR}")
+
+def matrix_to_latex(arr: NDArray[np.float64], env: str = 'bmatrix') -> str:
+    """numpy 二维数组 → LaTeX 矩阵公式"""
+    lines = [' & '.join(f"{x:.3f}" for x in row) for row in arr]
+    body = ' \\\\\n'.join(lines)
+    return f"\\begin{{{env}}}\n{body}\n\\end{{{env}}}"
 
 
 #   优先度矩阵的特征向量
