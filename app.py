@@ -356,11 +356,11 @@ _MATRIX_HEADERS = [
 ]
 
 
-def _build_docx(params: dict, score: float, matrix: list, a_text: str) -> DocumentObject:
-    """根据输入参数和评价结果生成 Word 报告。"""
-    doc = Document(TEMPLATE_PATH)
+# def _build_docx(params: dict, score: float, matrix: list, a_text: str) -> DocumentObject:
+#     """根据输入参数和评价结果生成 Word 报告。"""
+#     doc = Document(TEMPLATE_PATH)
 
-    return doc
+#     return doc
 
 
 @app.route("/download_docx", methods=["POST"])
