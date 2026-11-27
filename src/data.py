@@ -10,9 +10,9 @@ from scipy.interpolate import CubicSpline
 from pydantic import BaseModel, Field,model_validator, ConfigDict
 
 from utils import resource_path
-# from bmatrix import B_matrix
+
 class B_matrix(np.ndarray):
-    """相关矩阵类"""
+    """判断矩阵类，通过validate方法进行一致性检验，返回是否通过、权向量、最大特征值、CI、CR"""
     def __new__(cls, data:None|NDArray[np.float64]|list[list[float]] = None)->"B_matrix":
         obj = np.ones((5,5),dtype=np.float64).view(cls)
 
@@ -133,6 +133,7 @@ def _load_config() -> dict:
         return json.load(f)
 
 class PipCalculate:
+    """管道防腐蚀系统评价计算类"""
     def __init__(self,params:'CPSC_Data',matrix_p:tuple[bool,NDArray[np.float64],float,float,float]):
         self.p = params
         self.matrix_p = matrix_p
@@ -242,7 +243,7 @@ class PipCalculate:
 
 # @dataclass
 class CPSC_Data(BaseModel):
-    """全体参数类"""
+    """全体输入参数类"""
     model_config = ConfigDict(populate_by_name=True,extra = "forbid")
     
     pip_d: float | None = Field(default = None,alias="管径（mm）",json_schema_extra={"group": "管道基本信息"})
