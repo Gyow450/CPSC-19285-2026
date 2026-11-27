@@ -1,5 +1,6 @@
 import json
 from functools import lru_cache, total_ordering
+import re
 from typing import Self
 
 import numpy as np
@@ -29,19 +30,23 @@ class B_matrix(np.ndarray):
                     np.ndarray.__setitem__(obj, (j, i), 1.0 / v)
         return obj
 
-    def provent(self):
-
+    def validate(self)-> tuple[bool, NDArray[np.float64], float, float, float]:
+        """一致性检验，返回是否通过、权向量、最大特征值、CI、CR"""
         eigenvalues:NDArray[np.float64]= np.linalg.eig(self).eigenvalues
         eigenvectors:NDArray[np.float64]= np.linalg.eig(self).eigenvectors
         # 最大特征值（理论上应为实数，取 real 去掉浮点虚部噪声）
         idx = np.argmax(eigenvalues.real)
         lambda_max = eigenvalues[idx].real
+        # 对应特征向量（权向量），取实部并归一化
+        w = eigenvectors[:, idx].real
+        w = np.abs(w)          # 保证为正（数值误差可能给某个分量加负号）
+        w = w / w.sum()
         CI = (lambda_max - 5) / (5 - 1)
         CR = CI / 1.12  # 随机一致性指标 RI=1.12（n=5）
         if CR < 0.1:
-            return eigenvectors,lambda_max,CI,CR
+            return True, w, lambda_max, CI, CR
         else:
-            raise ValueError(f"一致性检验不通过，CR={CR}")
+            return False, w, lambda_max, CI, CR
 
 def matrix_to_latex(arr: NDArray[np.float64], env: str = 'bmatrix') -> str:
     """numpy 二维数组 → LaTeX 矩阵公式"""
@@ -128,8 +133,9 @@ def _load_config() -> dict:
         return json.load(f)
 
 class PipCalculate:
-    def __init__(self,params:'CPSC_Data'):
+    def __init__(self,params:'CPSC_Data',matrix_p:tuple[bool,NDArray[np.float64],float,float,float]):
         self.p = params
+        self.matrix_p = matrix_p
 
     @staticmethod
     def _interpolate(y: pd.Series, x: NDArray[np.float64] | list[float], x_new: float) -> float:
@@ -205,7 +211,7 @@ class PipCalculate:
         R_matrix = np.array([v_coat, v_cp, v_soil, v_stray, v_dra])
         R_matrix = R_matrix.round(4)
         R_matrix[np.abs( R_matrix ) < 1e-5] = 0.0
-        v_a = WEIGHTS @ R_matrix
+        v_a = self.matrix_p[1] @ R_matrix
 
         s_h = np.sum(v_a * SCORE_HIGH) / np.sum(v_a)
         s_m = np.sum(v_a * SCORE_MID) / np.sum(v_a)

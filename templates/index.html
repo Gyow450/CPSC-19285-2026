@@ -279,46 +279,46 @@
             <div class="form-row">
                 <div class="form-group">
                     <label for="u1/u2">外防腐层状况/阴极保护有效性</label>
-                    <input type="number" id="u1/u2" name="u1/u2" min="0.1" max="10" step="0.1" placeholder="请输入0.1-10的数值"  value="2" required>
+                    <input type="number" id="u1/u2" name="u1/u2" min="0.1" max="10" step="0.0001" placeholder="请输入0.1-10的数值"  value="2" required>
                 </div>
                 <div class="form-group">
                     <label for="u1/u3">外防腐层状况/土壤腐蚀性</label>
-                    <input type="number" id="u1/u3" name="u1/u3" min="0.1" max="10" step="0.1" placeholder="请输入0.1-10的数值"  value="3" required>
+                    <input type="number" id="u1/u3" name="u1/u3" min="0.1" max="10" step="0.0001" placeholder="请输入0.1-10的数值"  value="3" required>
                 </div>
                 <div class="form-group">
                     <label for="u1/u4">外防腐层状况/杂散电流干扰</label>
-                    <input type="number" id="u1/u4" name="u1/u4" min="0.1" max="10" step="0.1" placeholder="请输入0.1-10的数值"  value="5" required>
+                    <input type="number" id="u1/u4" name="u1/u4" min="0.1" max="10" step="0.0001" placeholder="请输入0.1-10的数值"  value="5" required>
                 </div>
                 <div class="form-group">
                     <label for="u1/u5">外防腐层状况/排流效果</label>
-                    <input type="number" id="u1/u5" name="u1/u5" min="0.1" max="10" step="0.1" placeholder="请输入0.1-10的数值"  value="3" required>
+                    <input type="number" id="u1/u5" name="u1/u5" min="0.1" max="10" step="0.0001" placeholder="请输入0.1-10的数值"  value="3" required>
                 </div>
 
                 <div class="form-group">
                     <label for="u2/u3">阴极保护有效性/土壤腐蚀性</label>
-                    <input type="number" id="u2/u3" name="u2/u3" min="0.1" max="10" step="0.1" placeholder="请输入0.1-10的数值"  value="4" required>
+                    <input type="number" id="u2/u3" name="u2/u3" min="0.1" max="10" step="0.0001" placeholder="请输入0.1-10的数值"  value="4" required>
                 </div>
                 <div class="form-group">
                     <label for="u2/u4">阴极保护有效性/杂散电流干扰</label>
-                    <input type="number" id="u2/u4" name="u2/u4" min="0.1" max="10" step="0.1" placeholder="请输入0.1-10的数值"  value="3" required>
+                    <input type="number" id="u2/u4" name="u2/u4" min="0.1" max="10" step="0.0001" placeholder="请输入0.1-10的数值"  value="3" required>
                 </div>
                 <div class="form-group">
                     <label for="u2/u5">阴极保护有效性/排流效果</label>
-                    <input type="number" id="u2/u5" name="u2/u5" min="0.1" max="10" step="0.1" placeholder="请输入0.1-10的数值"  value="2" required>
+                    <input type="number" id="u2/u5" name="u2/u5" min="0.1" max="10" step="0.0001" placeholder="请输入0.1-10的数值"  value="2" required>
                 </div>
    
                 <div class="form-group">
                     <label for="u3/u4">土壤腐蚀性/杂散电流干扰</label>
-                    <input type="number" id="u3/u4" name="u3/u4" min="0.1" max="10" step="0.1" placeholder="请输入0.1-10的数值"  value="2" required>
+                    <input type="number" id="u3/u4" name="u3/u4" min="0.1" max="10" step="0.0001" placeholder="请输入0.1-10的数值"  value="2" required>
                 </div>
                 <div class="form-group">
                     <label for="u3/u5">土壤腐蚀性/排流效果</label>
-                    <input type="number" id="u3/u5" name="u3/u5" min="0.1" max="10" step="0.1" placeholder="请输入0.1-10的数值"  value="0.5" required>
+                    <input type="number" id="u3/u5" name="u3/u5" min="0.1" max="10" step="0.0001" placeholder="请输入0.1-10的数值"  value="0.5" required>
                 </div>
                 
                 <div class="form-group">
                     <label for="u4/u5">杂散电流干扰/排流效果</label>
-                    <input type="number" id="u4/u5" name="u4/u5" min="0.1" max="10" step="0.1" placeholder="请输入0.1-10的数值"  value="0.333333" required>
+                    <input type="number" id="u4/u5" name="u4/u5" min="0.1" max="10" step="0.0001" placeholder="请输入0.1-10的数值"  value="0.3333" required>
                 </div>
                 
             </div>
@@ -698,6 +698,10 @@
 
     function downloadDocx() {
         const formData = new FormData(form);
+        const matrixFormData = new FormData(b_matrix);
+        for(const [key, value] of matrixFormData) {
+            formData.append(key, value);
+        }
         fetch('/download_docx', {
             method: 'POST',
             body: formData
@@ -724,14 +728,7 @@
         });
     }
 
-    b_matrix.addEventListener("submit", async function (event) {
-        event.preventDefault();
-      
-        if (errors.length > 0) {
-            alert("输入校验未通过：\n" + errors.join("\n"));
-            return;
-        }
-
+    async function fetchMatrixCalculation(formData) {
         try {
             const response = await fetch("/calculate_matrix", {
                 method: "POST",
@@ -743,13 +740,24 @@
                 throw new Error(data.error || "服务器计算失败");
             }
 
-            renderMatrix(data.matrix);
-            {# document.getElementById('copyLatexBtn').onclick = () => copyLatex(data.matrix_latex); #}
-            resultBox.classList.add("show");
-            resultBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
+            return data;
         } catch (err) {
-            alert("计算错误：\n" + err.message);
+            throw new Error("计算错误：\n" + err.message);
         }
+    }
+
+    b_matrix.addEventListener("submit", async function (event) {
+        event.preventDefault();
+      
+        const formData = new FormData(b_matrix);
+        
+        await fetchMatrixCalculation(formData)
+            .then(data => {
+                alert("判断矩阵计算成功！" + "\nCR=" + data.CR);
+            })
+            .catch(err => {
+                alert(err.message);
+            });
     });
     
     form.addEventListener("submit", async function (event) {
@@ -757,9 +765,23 @@
         errorBox.classList.remove("show");
         resultBox.classList.remove("show");
 
+        const matrixformData = new FormData(b_matrix);
+        try {
+            const matrixdata = await fetchMatrixCalculation(matrixformData);
+            if (matrixdata.CR > 0.1) {
+                alert("判断矩阵计算结果CR=" + matrixdata.CR + "，不满足一致性要求，请调整判断矩阵后再提交！");
+                return;
+            }
+        } catch (err) {
+            alert(err.message);
+            return;
+        }
+        
         const formData = new FormData(form);
         const errors = validateForm(formData);
-
+        for(const[key,value] of matrixformData){
+            formData.append(key,value);
+        }
         if (errors.length > 0) {
             alert("输入校验未通过：\n" + errors.join("\n"));
             return;

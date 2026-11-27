@@ -21,6 +21,7 @@ class B_matrix(np.ndarray):
                     np.ndarray.__setitem__(obj, (j, i), 1.0 / v)
         return obj
 
+
 def main():
     # 测试
     # data = np.ones((5,5),dtype=np.float64)

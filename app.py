@@ -245,6 +245,35 @@ def change_password():
         active_page="change_password"
     )
 
+@app.route("/calculate_matrix", methods=["POST"])
+@login_required
+def calculate_matrix():
+    try:
+        ary = [
+            [1,_get_float(request.form,"u1/u2"),_get_float(request.form,"u1/u3"),_get_float(request.form,"u1/u4"),_get_float(request.form,"u1/u5")],
+            [0,1,_get_float(request.form,"u2/u3"),_get_float(request.form,"u2/u4"),_get_float(request.form,"u2/u5")],
+            [0,0,1,_get_float(request.form,"u3/u4"),_get_float(request.form,"u3/u5")],
+            [0,0,0,1,_get_float(request.form,"u4/u5")],
+            [0,0,0,0,1]
+        ]
+        b_matrix = B_matrix(ary)
+        is_consistent, w, lambda_max, CI, CR = b_matrix.validate()
+        if is_consistent:
+            return jsonify({
+                "success": True,
+                "CR": round(float(CR), 4),
+                "lambda_max": round(float(lambda_max), 4),
+                "weight_vector": w.tolist(),
+            })
+        else:
+            return jsonify({
+                "success": False,
+                "CR": round(float(CR), 4),
+                "lambda_max": round(float(lambda_max), 4),
+                "error": f"一致性检验不通过，CR={CR:.4f}，请调整输入的优先度矩阵",
+            })
+    except ValueError as e:
+        return jsonify({"success": False, "error": str(e)}), 400
 
 @app.route("/calculate", methods=["POST"])
 @login_required
@@ -273,16 +302,17 @@ def calculate():
             params["cp_value"] = params["cp_value"] / 100.0
         if params["dc_stray"]:
             params["dc_stray"] = params["dc_stray"] / 100.0
+        
         ary = [
-            [1,_get_float(request.form,"u1/u2"),_get_float(request.form,"u1/u3"),_get_float(request.form,"u1/u4"),_get_float(request.form,"u1/u5")],
-            [0,1,_get_float(request.form,"u2/u3"),_get_float(request.form,"u2/u4"),_get_float(request.form,"u2/u5")],
-            [0,0,1,_get_float(request.form,"u3/u4"),_get_float(request.form,"u3/u5")],
-            [0,0,0,1,_get_float(request.form,"u4/u5")],
-            [0,0,0,0,1]
-        ]
-        b_matrix = B_matrix(ary)
+                [1,_get_float(request.form,"u1/u2"),_get_float(request.form,"u1/u3"),_get_float(request.form,"u1/u4"),_get_float(request.form,"u1/u5")],
+                [0,1,_get_float(request.form,"u2/u3"),_get_float(request.form,"u2/u4"),_get_float(request.form,"u2/u5")],
+                [0,0,1,_get_float(request.form,"u3/u4"),_get_float(request.form,"u3/u5")],
+                [0,0,0,1,_get_float(request.form,"u4/u5")],
+                [0,0,0,0,1]
+            ]
         data_obj = CPSC_Data(**params)
-        calc = PipCalculate(data_obj)
+        matrix_data = B_matrix(ary).validate()
+        calc = PipCalculate(data_obj, matrix_data)
         matrix, matrix_latex, score, r_text,  a_vec, _  = calc.calculate()
         a_text = f"结果向量A = [ {', '.join(f'{x:.4f}' for x in a_vec)} ]"
         return jsonify({
@@ -360,13 +390,22 @@ def download_docx():
         if params["dc_stray"]:
             params["dc_stray"] = params["dc_stray"] / 100.0
 
+        ary = [
+                    [1,_get_float(request.form,"u1/u2"),_get_float(request.form,"u1/u3"),_get_float(request.form,"u1/u4"),_get_float(request.form,"u1/u5")],
+                    [0,1,_get_float(request.form,"u2/u3"),_get_float(request.form,"u2/u4"),_get_float(request.form,"u2/u5")],
+                    [0,0,1,_get_float(request.form,"u3/u4"),_get_float(request.form,"u3/u5")],
+                    [0,0,0,1,_get_float(request.form,"u4/u5")],
+                    [0,0,0,0,1]
+                ]
         data_obj = CPSC_Data(**params)
-        calc = PipCalculate(data_obj)
+        matrix_obj = B_matrix(ary)
+        matrix_data = matrix_obj.validate()
+        calc = PipCalculate(data_obj, matrix_data)
         matrix, _, score, r_text, a_vec, _ = calc.calculate()
         a_text = f"结果向量A = [ {', '.join(f'{x:.4f}' for x in a_vec)} ]"
 
         # doc = _build_docx(params, float(score), matrix.tolist(), a_text)
-        doc = _docx_edit( calc )
+        doc = _docx_edit( calc, matrix_obj )
         buffer = BytesIO()
         doc.save(buffer)
         buffer.seek(0)

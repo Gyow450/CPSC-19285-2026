@@ -7,21 +7,27 @@ from docxtpl import DocxTemplate
 from scipy.fftpack import cs_diff
 # from lxml import etree # type: ignore
 
-from src.data import CPSC_Data, PipCalculate
+from src.data import CPSC_Data, PipCalculate,B_matrix
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 TEMPLATE_PATH = os.path.join(BASE_DIR, r"docx_templates\模板.docx")
 # M_NS = "http://schemas.openxmlformats.org/officeDocument/2006/math"
 
-def _docx_edit( result: PipCalculate )-> DocxTemplate:
+def _docx_edit( result: PipCalculate ,matrix:B_matrix)-> DocxTemplate:
 
     matrix_values_list , _ , score,r_text, ver , data_obj = result.calculate()
-    values_list = matrix_values_list.flatten().tolist() + ver.tolist() + [score]
-
+    _,b_matrix,lambda_max,ci,cr= matrix.validate()
+    
+    pmr_values = matrix_values_list.flatten().tolist() + ver.tolist() + [score]
+    bmv_values:list[float] = matrix.flatten().tolist() + b_matrix.flatten().tolist() + [lambda_max,ci,ci,cr]
+    
     doc = Document(TEMPLATE_PATH)
     mts = doc.element.xpath('.//m:t[text()="PMR"]')
+    nts = doc.element.xpath('.//m:t[text()="BMV"]')
     for idx,mt in enumerate(mts):
-        mt.text = str(values_list[idx])
+        mt.text = str(pmr_values[idx])
+    for idx,mt in enumerate(nts):
+        mt.text = str(round(bmv_values[idx],4))
     doc.save(os.path.join(BASE_DIR, "temp.docx"))
     docx = DocxTemplate(os.path.join(BASE_DIR, "temp.docx"))
 
